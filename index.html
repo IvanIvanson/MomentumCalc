@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ru" data-bs-theme="auto">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор момента скручивания жгута</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css">
+    
+</head>
+<body>
+    <!-- Кнопка переключения темы -->
+    <button class="theme-toggle" id="themeToggle">
+        <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
+    </button>
+
+    <div class="container">
+        <!-- Hero Section -->
+        <div class="hero-section glass-card animate-fade-in">
+            <div class="row align-items-center">
+                <div class="col-lg-8 mx-auto">
+                    <h1 class="hero-title mb-3">
+                        <i class="bi bi-calculator me-2"></i>Калькулятор момента скручивания жгута
+                    </h1>
+                    <p class="lead text-muted mb-0">
+                        Точный расчёт крутящего момента для многожильных кабелей с учётом трения и экспериментальной калибровки
+                    </p>
+                    <div class="mt-3">
+                        <span class="calibration-badge me-2">
+                            <i class="bi bi-speedometer2 me-1"></i>Калиброванная модель
+                        </span>
+                        <span class="badge bg-primary">
+                            <i class="bi bi-arrows-angle-expand me-1"></i>Адаптивный интерфейс
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Левая колонка - Параметры -->
+            <div class="col-lg-6">
+                <div class="glass-card h-100">
+                    <div class="card-header card-header-glass">
+                        <h3 class="mb-0">
+                            <i class="bi bi-sliders me-2"></i>Параметры расчёта
+                        </h3>
+                    </div>
+                    <div class="card-body">
+                        <!-- Навигация по режимам -->
+                        <ul class="nav nav-pills mb-4" id="modeTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="basic-tab" data-bs-toggle="pill" data-bs-target="#basic" type="button" role="tab">
+                                    <i class="bi bi-gear me-2"></i>Основные
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="calibration-tab" data-bs-toggle="pill" data-bs-target="#calibration" type="button" role="tab">
+                                    <i class="bi bi-tools me-2"></i>Калибровка
+                                </button>
+                            </li>
+                        </ul>
+
+                        <!-- Содержимое вкладок -->
+                        <div class="tab-content" id="modeTabsContent">
+                            <!-- Основные параметры -->
+                            <div class="tab-pane fade show active" id="basic" role="tabpanel">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <div class="parameter-card">
+                                            <label class="form-label fw-bold">Сечение жилы</label>
+                                            <div class="input-group input-group-glass">
+                                                <input type="number" class="form-control border-0 bg-transparent" id="wireSection" value="0.2" min="0.01" max="10" step="0.01">
+                                                <span class="input-group-text border-0 bg-transparent">мм²</span>
+                                            </div>
+                                            <small class="form-text text-muted">Типовое значение: 0.2 мм²</small>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-6">
+                                        <div class="parameter-card">
+                                            <label class="form-label fw-bold">Длина жгута</label>
+                                            <div class="input-group input-group-glass">
+                                                <input type="number" class="form-control border-0 bg-transparent" id="cableLength" value="150" min="10" max="1000" step="1">
+                                                <span class="input-group-text border-0 bg-transparent">мм</span>
+                                            </div>
+                                            <small class="form-text text-muted">Рекомендуется: 50-300 мм</small>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-6">
+                                        <div class="parameter-card">
+                                            <label class="form-label fw-bold">Количество жил</label>
+                                            <input type="number" class="form-control input-group-glass" id="wireCount" value="27" min="1" max="100" step="1">
+                                            <small class="form-text text-muted">Стандартно: 7, 19, 27 жил</small>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-6">
+                                        <div class="parameter-card">
+                                            <label class="form-label fw-bold">Затяжка бандажа</label>
+                                            <div class="d-flex align-items-center">
+                                                <input type="range" class="form-range flex-grow-1 me-3" id="clampingForce" value="100" min="30" max="100">
+                                                <span class="badge bg-primary" id="forceValue">100%</span>
+                                            </div>
+                                            <div class="progress progress-custom mt-2">
+                                                <div class="progress-bar" id="forceProgress" style="width: 100%"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-6">
+                                        <div class="parameter-card">
+                                            <label class="form-label fw-bold">Угол нулевого момента</label>
+                                            <div class="input-group input-group-glass">
+                                                <input type="number" class="form-control border-0 bg-transparent" id="zeroMomentAngle" value="135" min="0" max="360">
+                                                <span class="input-group-text border-0 bg-transparent">°</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-6">
+                                        <div class="parameter-card">
+                                            <label class="form-label fw-bold">Максимальный угол</label>
+                                            <div class="input-group input-group-glass">
+                                                <input type="number" class="form-control border-0 bg-transparent" id="maxAngle" value="180" min="10" max="720" step="10">
+                                                <span class="input-group-text border-0 bg-transparent">°</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-12">
+                                        <div class="parameter-card">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <label class="form-label fw-bold mb-0">Корректирующий коэффициент</label>
+                                                <span class="badge bg-warning text-dark" id="correctionValue">0.10</span>
+                                            </div>
+                                            <div class="d-flex align-items-center">
+                                                <input type="range" class="form-range flex-grow-1 me-3" id="correctionFactor" value="10" min="1" max="100">
+                                                <small class="text-muted">K = <span id="kValue">0.10</span></small>
+                                            </div>
+                                            <div class="progress progress-custom mt-2">
+                                                <div class="progress-bar bg-warning" id="correctionProgress" style="width: 10%"></div>
+                                            </div>
+                                            <small class="form-text text-muted">
+                                                Учитывает расхождение теории и эксперимента. По умолчанию 0.1 (в 10 раз меньше теоретического)
+                                            </small>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-12">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="hysteresisToggle">
+                                            <label class="form-check-label fw-bold" for="hysteresisToggle">
+                                                Показывать гистерезис
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Калибровка -->
+                            <div class="tab-pane fade" id="calibration" role="tabpanel">
+                                <div class="experimental-banner">
+                                    <h5 class="mb-2">
+                                        <i class="bi bi-clipboard-data me-2"></i>Экспериментальная калибровка
+                                    </h5>
+                                    <p class="mb-0 text-muted">
+                                        Введите измеренные значения для точной настройки модели
+                                    </p>
+                                </div>
+                                
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <div class="parameter-card">
+                                            <label class="form-label fw-bold">Коэффициент трения μ</label>
+                                            <input type="number" class="form-control input-group-glass" id="frictionCoeff" value="0.15" min="0.01" max="0.5" step="0.01">
+                                            <small class="form-text text-muted">Лак-лак: 0.15-0.25</small>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-6">
+                                        <div class="parameter-card">
+                                            <label class="form-label fw-bold">Эффективный контакт</label>
+                                            <input type="number" class="form-control input-group-glass" id="effectiveContact" value="0.3" min="0.1" max="1.0" step="0.1">
+                                            <small class="form-text text-muted">Доля активных контактов</small>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-12">
+                                        <div class="card border-primary">
+                                            <div class="card-header bg-primary bg-opacity-10">
+                                                <h6 class="mb-0">
+                                                    <i class="bi bi-speedometer me-2"></i>Автокалибровка
+                                                </h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row g-3">
+                                                    <div class="col-md-6">
+                                                        <label class="form-label">Угол 1</label>
+                                                        <div class="input-group">
+                                                            <input type="number" class="form-control" id="expAngle1" value="90">
+                                                            <span class="input-group-text">°</span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label class="form-label">Момент 1</label>
+                                                        <div class="input-group">
+                                                            <input type="number" class="form-control" id="expMoment1" value="0.4" step="0.01">
+                                                            <span class="input-group-text">Н·см</span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label class="form-label">Угол 2</label>
+                                                        <div class="input-group">
+                                                            <input type="number" class="form-control" id="expAngle2" value="180">
+                                                            <span class="input-group-text">°</span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label class="form-label">Момент 2</label>
+                                                        <div class="input-group">
+                                                            <input type="number" class="form-control" id="expMoment2" value="0.8" step="0.01">
+                                                            <span class="input-group-text">Н·см</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="mt-3 d-flex gap-2">
+                                                    <button class="btn btn-outline-primary" onclick="autoCalibrate()">
+                                                        <i class="bi bi-magic me-1"></i>Автокалибровка
+                                                    </button>
+                                                    <button class="btn btn-outline-success" onclick="saveCalibration()">
+                                                        <i class="bi bi-save me-1"></i>Сохранить
+                                                    </button>
+                                                    <button class="btn btn-outline-danger" onclick="resetCalibration()">
+                                                        <i class="bi bi-arrow-clockwise me-1"></i>Сбросить
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2 mt-4">
+                            <button class="btn btn-primary-gradient" onclick="calculate()">
+                                <i class="bi bi-calculator me-2"></i>Рассчитать момент
+                            </button>
+                            <button class="btn btn-outline-primary mobile-graph-btn" data-bs-toggle="modal" data-bs-target="#graphModal">
+                                <i class="bi bi-graph-up me-2"></i>Показать график
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Правая колонка - График и результаты -->
+            <div class="col-lg-6">
+                <!-- График (десктоп) -->
+                <div class="glass-card mb-4 desktop">
+                    <div class="card-header card-header-glass">
+                        <h3 class="mb-0">
+                            <i class="bi bi-graph-up me-2"></i>График зависимости момента от угла
+                        </h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="momentChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Результаты -->
+                <div class="glass-card">
+                    <div class="card-header card-header-glass">
+                        <h3 class="mb-0">
+                            <i class="bi bi-clipboard-data me-2"></i>Результаты расчёта
+                        </h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="result-card text-center">
+                                    <div class="result-label">Жесткость</div>
+                                    <div class="result-value" id="stiffnessValue">0.00</div>
+                                    <div class="result-label">Н·см/рад</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="result-card text-center">
+                                    <div class="result-label">Момент 90°</div>
+                                    <div class="result-value" id="moment90">0.00</div>
+                                    <div class="result-label">Н·см</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="result-card text-center">
+                                    <div class="result-label">Момент 180°</div>
+                                    <div class="result-value" id="moment180">0.00</div>
+                                    <div class="result-label">Н·см</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="result-card text-center">
+                                    <div class="result-label">Диаметр жилы</div>
+                                    <div class="result-value" id="wireDiameter">0.00</div>
+                                    <div class="result-label">мм</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-4">
+                            <h5 class="mb-3">
+                                <i class="bi bi-table me-2"></i>Таблица значений
+                            </h5>
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Угол (°)</th>
+                                            <th>Момент (Н·см)</th>
+                                            <th>Теория (×10)</th>
+                                            <th>Калибр.</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tableBody">
+                                        <!-- Данные будут заполнены -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-warning mt-3" role="alert" id="warningMessage" style="display: none;">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            <span id="warningText"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <footer class="text-center mt-4 text-muted">
+            <p class="mb-0">
+                <small>
+                    <i class="bi bi-c-circle me-1"></i>Расчётный модуль с экспериментальной калибровкой
+                    <span class="mx-2">•</span>
+                    Коэффициент коррекции: <span id="currentKFactor" class="fw-bold">0.10</span>
+                </small>
+            </p>
+        </footer>
+    </div>
+
+    <!-- Модальное окно с графиком (для мобильных) -->
+    <div class="modal fade" id="graphModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass-card">
+                <div class="modal-header card-header-glass">
+                    <h5 class="modal-title">
+                        <i class="bi bi-graph-up me-2"></i>График зависимости
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="chart-container mobile">
+                        <canvas id="mobileMomentChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
